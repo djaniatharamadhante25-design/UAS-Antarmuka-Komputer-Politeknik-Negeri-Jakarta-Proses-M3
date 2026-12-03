@@ -137,11 +137,35 @@
                     $isQuickBookmarked = in_array($myList->status, ['plan_to_watch', 'plan_to_read'], true)
                         && (int) $myList->progress === 0
                         && $myList->score === null;
+                    $isCompleted = $myList->status === 'completed';
                 @endphp
-                <button class="btn btn-mylist-saved" type="button" data-bs-toggle="modal" data-bs-target="#myListModal">
+                <button class="btn btn-mylist-saved" type="button" data-open-mylist data-bs-toggle="modal" data-bs-target="#myListModal">
                   <i class="fa-solid fa-pen-to-square"></i>
                   <span>{{ $myListSummary }}</span>
                 </button>
+                @if ($isCompleted)
+                  <button class="btn btn-watched-saved" type="button" data-open-mylist data-bs-toggle="modal" data-bs-target="#myListModal" title="Sudah ditonton / selesai">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span>{{ $type === 'manga' ? 'Finished' : 'Watched' }}</span>
+                  </button>
+                @else
+                  <form method="post" action="{{ route('media_list.save') }}" class="d-inline m-0">
+                    @csrf
+                    <input type="hidden" name="media_type" value="{{ $type }}">
+                    <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+                    <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+                    <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+                    <input type="hidden" name="title" value="{{ $title }}">
+                    <input type="hidden" name="image_url" value="{{ (string) $img }}">
+                    <input type="hidden" name="status" value="completed">
+                    <input type="hidden" name="score" value="{{ (string) ($myList->score ?? '') }}">
+                    <input type="hidden" name="progress" value="{{ (string) ($myList->progress ?? 0) }}">
+                    <button class="btn btn-outline-light" type="submit" title="Tandai sudah selesai ditonton/dibaca">
+                      <i class="fa-solid fa-check"></i>
+                      <span>{{ $type === 'manga' ? 'Mark Finished' : 'Watched' }}</span>
+                    </button>
+                  </form>
+                @endif
                 @if ($isQuickBookmarked)
                   <form method="post" action="{{ route('media_list.delete') }}" class="d-inline m-0">
                     @csrf
@@ -156,16 +180,35 @@
                     </button>
                   </form>
                 @else
-                  <button class="btn btn-bookmark-saved" type="button" data-bs-toggle="modal" data-bs-target="#myListModal" title="Edit status di My List">
+                  <button class="btn btn-bookmark-saved" type="button" data-open-mylist data-bs-toggle="modal" data-bs-target="#myListModal" title="Edit status di My List">
                     <i class="fa-solid fa-bookmark"></i>
                     <span>In My List</span>
                   </button>
                 @endif
+                <button class="btn btn-rating-pill" type="button" data-open-mylist data-focus-rating="1" data-bs-toggle="modal" data-bs-target="#myListModal" title="Beri atau ubah rating kamu">
+                  <i class="fa-solid fa-star"></i>
+                  <span>{{ $myList->score !== null ? 'Rating: ' . number_format((float) $myList->score, 1) . '/10' : 'Beri Rating' }}</span>
+                </button>
               @else
-                <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#myListModal">
+                <button class="btn btn-primary" type="button" data-open-mylist data-bs-toggle="modal" data-bs-target="#myListModal">
                   <i class="fa-solid fa-plus"></i>
                   <span>Add to My List</span>
                 </button>
+                <form method="post" action="{{ route('media_list.save') }}" class="d-inline m-0">
+                  @csrf
+                  <input type="hidden" name="media_type" value="{{ $type }}">
+                  <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+                  <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+                  <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+                  <input type="hidden" name="title" value="{{ $title }}">
+                  <input type="hidden" name="image_url" value="{{ (string) $img }}">
+                  <input type="hidden" name="status" value="completed">
+                  <input type="hidden" name="progress" value="{{ (int) ($type === 'manga' ? ($media['chapters'] ?? 0) : ($media['episodes'] ?? 0)) }}">
+                  <button class="btn btn-outline-light" type="submit" title="Tandai sudah selesai ditonton/dibaca">
+                    <i class="fa-solid fa-check"></i>
+                    <span>{{ $type === 'manga' ? 'Mark Finished' : 'Watched' }}</span>
+                  </button>
+                </form>
                 <form method="post" action="{{ route('media_list.save') }}" class="d-inline m-0">
                   @csrf
                   <input type="hidden" name="media_type" value="{{ $type }}">
@@ -181,9 +224,13 @@
                     <span>Bookmark</span>
                   </button>
                 </form>
+                <button class="btn btn-rating-pill" type="button" data-open-mylist data-focus-rating="1" data-bs-toggle="modal" data-bs-target="#myListModal" title="Beri rating 1-10">
+                  <i class="fa-solid fa-star"></i>
+                  <span>Beri Rating</span>
+                </button>
               @endif
             @else
-              <a class="btn btn-primary" href="{{ route('login') }}"><i class="fa-solid fa-right-to-bracket"></i> Login untuk My List</a>
+              <a class="btn btn-primary" href="{{ route('login') }}"><i class="fa-solid fa-right-to-bracket"></i> Login untuk My List & Rating</a>
               <button class="btn btn-outline-light" type="button" data-bookmark data-id="{{ e((string) ($malId ?: $anilistId)) }}"><i class="fa-regular fa-bookmark"></i> <span>Bookmark</span></button>
             @endif
             @if (! empty($media['siteUrl']))
@@ -468,26 +515,47 @@
           <input type="hidden" name="image_url" value="{{ (string) $img }}">
 
           <div class="modal-body">
+            @php
+                $statusLabels = [
+                    'watching' => 'Watching (Sedang Ditonton)',
+                    'reading' => 'Reading (Sedang Dibaca)',
+                    'completed' => $type === 'manga' ? 'Completed / Sudah Baca' : 'Watched / Completed (Selesai)',
+                    'on_hold' => 'On Hold (Ditunda)',
+                    'dropped' => 'Dropped (Dihentikan)',
+                    'plan_to_watch' => 'Plan to Watch (Rencana Tonton)',
+                    'plan_to_read' => 'Plan to Read (Rencana Baca)',
+                ];
+            @endphp
             <div class="mb-3">
-              <label class="form-label" for="myListStatusSelect">Status</label>
+              <label class="form-label" for="myListStatusSelect">Status Tontonan / Bacaan</label>
               <select id="myListStatusSelect" name="status" class="form-select">
                 @foreach ($statuses as $itemStatus)
-                  <option value="{{ $itemStatus }}" {{ $myListStatus === $itemStatus ? 'selected' : '' }}>{{ ucwords(str_replace('_', ' ', $itemStatus)) }}</option>
+                  <option value="{{ $itemStatus }}" {{ $myListStatus === $itemStatus ? 'selected' : '' }}>{{ $statusLabels[$itemStatus] ?? ucwords(str_replace('_', ' ', $itemStatus)) }}</option>
                 @endforeach
               </select>
             </div>
 
-            <div class="row g-3">
-              <div class="col-sm-6">
-                <label class="form-label" for="myListScoreInput">My Score (0 - 10)</label>
-                <input id="myListScoreInput" name="score" type="number" min="0" max="10" step=".1" class="form-control" placeholder="Contoh: 8.5" value="{{ (string) ($myListArray['score'] ?? '') }}">
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label mb-0" for="myListScoreInput">Rating Kamu (1 - 10)</label>
+                <button type="button" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none" id="clearRatingBtn" style="font-size:11px">Reset Rating</button>
               </div>
-              <div class="col-sm-6">
-                <label class="form-label" for="myListProgressInput">{{ $type === 'manga' ? 'Progress (Chapter)' : 'Progress (Episode)' }}</label>
-                <div class="input-group">
-                  <input id="myListProgressInput" name="progress" type="number" min="0" class="form-control" value="{{ (string) ($myListArray['progress'] ?? 0) }}">
-                  <button class="btn btn-outline-light px-3" type="button" onclick="const inp = document.getElementById('myListProgressInput'); inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + 1);" title="Tambah +1">+1</button>
-                </div>
+              <div class="rating-picker-grid" id="ratingPickerGrid" aria-label="Pilih rating bintang 1 sampai 10">
+                @for ($star = 1; $star <= 10; $star++)
+                  <button type="button" class="rating-star-btn {{ (int) round((float) ($myListArray['score'] ?? 0)) >= $star ? 'is-active' : '' }}" data-star-value="{{ $star }}">
+                    <i class="fa-solid fa-star"></i>
+                    <span>{{ $star }}</span>
+                  </button>
+                @endfor
+              </div>
+              <input id="myListScoreInput" name="score" type="number" min="0" max="10" step=".1" class="form-control" placeholder="Atau ketik angka (misal: 8.5)" value="{{ (string) ($myListArray['score'] ?? '') }}">
+            </div>
+
+            <div>
+              <label class="form-label" for="myListProgressInput">{{ $type === 'manga' ? 'Progress (Chapter)' : 'Progress (Episode)' }}</label>
+              <div class="input-group">
+                <input id="myListProgressInput" name="progress" type="number" min="0" class="form-control" value="{{ (string) ($myListArray['progress'] ?? 0) }}">
+                <button class="btn btn-outline-light px-3" type="button" onclick="const inp = document.getElementById('myListProgressInput'); inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + 1);" title="Tambah +1">+1</button>
               </div>
             </div>
           </div>

@@ -82,6 +82,48 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // --- Modal My List & Star Rating Picker ----------------------------------
+  const myListModalEl = document.getElementById('myListModal');
+  const scoreInput = document.getElementById('myListScoreInput');
+  const starButtons = document.querySelectorAll('.rating-star-btn');
+  const clearRatingBtn = document.getElementById('clearRatingBtn');
+
+  const syncStars = (val) => {
+    const num = parseFloat(val || '0');
+    starButtons.forEach((b) => {
+      const star = parseInt(b.dataset.starValue || '0', 10);
+      b.classList.toggle('is-active', !Number.isNaN(num) && num > 0 && star <= Math.round(num));
+    });
+  };
+
+  if (scoreInput && starButtons.length) {
+    starButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.starValue || '';
+        scoreInput.value = val;
+        syncStars(val);
+      });
+    });
+
+    scoreInput.addEventListener('input', () => syncStars(scoreInput.value));
+    clearRatingBtn?.addEventListener('click', () => {
+      scoreInput.value = '';
+      syncStars(0);
+    });
+  }
+
+  document.querySelectorAll('[data-open-mylist]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (myListModalEl && window.bootstrap?.Modal) {
+        const instance = window.bootstrap.Modal.getOrCreateInstance(myListModalEl);
+        instance.show();
+      }
+      if (btn.dataset.focusRating === '1' && scoreInput) {
+        setTimeout(() => scoreInput.focus(), 250);
+      }
+    });
+  });
+
   // --- Fallback katalog sisi browser --------------------------------------
   // Kalau server gagal mengisi grid (API down), browser mencoba AniList lalu Jikan.
   const api = 'https://api.jikan.moe/v4';
