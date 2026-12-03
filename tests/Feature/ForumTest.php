@@ -71,4 +71,34 @@ class ForumTest extends TestCase
             'user_id' => $user->id,
         ]);
     }
+
+    public function test_forum_bisa_filter_kategori_dan_cari_thread(): void
+    {
+        $user = User::factory()->create();
+        $catGeneral = $this->category();
+        $catAnime = ForumCategory::create(['name' => 'Anime', 'description' => 'Diskusi anime.']);
+
+        ForumThread::create([
+            'category_id' => $catGeneral->id,
+            'user_id' => $user->id,
+            'title' => 'Perkenalan Member',
+            'body' => 'Halo semua',
+        ]);
+        ForumThread::create([
+            'category_id' => $catAnime->id,
+            'user_id' => $user->id,
+            'title' => 'Diskusi Frieren',
+            'body' => 'Episode terbaik musim ini',
+        ]);
+
+        $this->get('/forum?category='.$catAnime->id)
+            ->assertOk()
+            ->assertSee('Diskusi Frieren')
+            ->assertDontSee('Perkenalan Member');
+
+        $this->get('/forum?q=Frieren')
+            ->assertOk()
+            ->assertSee('Diskusi Frieren')
+            ->assertDontSee('Perkenalan Member');
+    }
 }

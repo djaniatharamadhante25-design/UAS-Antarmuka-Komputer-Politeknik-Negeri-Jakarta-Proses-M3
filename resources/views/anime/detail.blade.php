@@ -236,6 +236,11 @@
             @if (! empty($media['siteUrl']))
               <a class="btn btn-outline-light" href="{{ (string) $media['siteUrl'] }}" target="_blank" rel="noopener">AniList <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
             @endif
+            @if ($linkId > 0)
+              <a class="btn btn-outline-light" href="{{ route('forum', ['new' => 1, 'media_type' => $type, 'external_id' => $linkId, 'topic_title' => $title]) }}" title="Buat thread diskusi untuk judul ini">
+                <i class="fa-regular fa-comments"></i> <span>Diskusi</span>
+              </a>
+            @endif
           </div>
         </div>
       </div>

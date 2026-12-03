@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ForumCategorySeeder::class,
             AdminUserSeeder::class,
+            ForumStarterSeeder::class,
         ]);
     }
 }
