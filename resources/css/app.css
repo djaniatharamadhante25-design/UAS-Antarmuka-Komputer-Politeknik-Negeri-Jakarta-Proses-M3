@@ -1907,16 +1907,21 @@ body {
 }
 .app-modal .form-control,
 .app-modal .form-select {
-  background: #09111f;
+  background-color: #09111f;
   border: 1px solid #253650;
   color: #f8fafc;
+  color-scheme: dark;
   border-radius: 8px;
   padding: 9px 12px;
   font-size: 13px;
 }
+.app-modal .form-control::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
 .app-modal .form-control:focus,
 .app-modal .form-select:focus {
-  background: #09111f;
+  background-color: #09111f;
   border-color: var(--blue);
   color: #ffffff;
   box-shadow: 0 0 0 0.2rem rgba(63, 131, 248, 0.2);
