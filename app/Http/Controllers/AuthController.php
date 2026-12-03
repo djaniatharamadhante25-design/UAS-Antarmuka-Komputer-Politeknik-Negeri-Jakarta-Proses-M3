@@ -149,6 +149,14 @@ final class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        if ($request->input('redirect') === 'login') {
+            return redirect()
+                ->route('login')
+                ->with('success', 'Sesi diakhiri. Silakan login kembali atau ganti akun.');
+        }
+
+        return redirect()
+            ->route('home')
+            ->with('success', 'Kamu berhasil logout.');
     }
 }

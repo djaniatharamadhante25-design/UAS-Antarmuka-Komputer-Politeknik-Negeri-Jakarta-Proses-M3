@@ -42,6 +42,17 @@
           <div><strong>{{ $me->username }}</strong><small>Admin</small></div>
         </div>
         <a class="adm-back" href="{{ route('home') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke situs</a>
+        <div class="adm-side-actions">
+          <form method="post" action="{{ route('logout') }}" class="m-0">
+            @csrf
+            <input type="hidden" name="redirect" value="login">
+            <button type="submit" class="adm-auth-btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Relog / Ganti Akun</button>
+          </form>
+          <form method="post" action="{{ route('logout') }}" class="m-0">
+            @csrf
+            <button type="submit" class="adm-auth-btn adm-auth-btn-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</button>
+          </form>
+        </div>
       </div>
     </aside>
 

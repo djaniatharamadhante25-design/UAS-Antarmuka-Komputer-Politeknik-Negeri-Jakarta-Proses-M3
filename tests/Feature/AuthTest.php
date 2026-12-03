@@ -54,6 +54,17 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_pengguna_bisa_relog_ke_halaman_login(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/logout', ['redirect' => 'login'])
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
     public function test_password_minimal_enam_karakter_saat_register(): void
     {
         $this->post('/register', [

@@ -76,6 +76,21 @@
                             <span class="user-avatar-dot">{{ strtoupper(substr($currentUser->username, 0, 1)) }}</span>
                             <span class="user-name-label">{{ $currentUser->username }}</span>
                         </a>
+                        <form class="nav-auth-form" method="post" action="{{ route('logout') }}">
+                            @csrf
+                            <input type="hidden" name="redirect" value="login">
+                            <button class="relog-capsule-btn" type="submit" title="Relog / Ganti akun">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                                <span>Relog / Ganti Akun</span>
+                            </button>
+                        </form>
+                        <form class="nav-auth-form" method="post" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="logout-capsule-btn" type="submit" title="Logout">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
                     @else
                         <a class="login-capsule-link" href="{{ route('login') }}">
                             <i class="fa-regular fa-user"></i>
@@ -102,6 +117,19 @@
                         <span class="user-avatar-dot">{{ strtoupper(substr($currentUser->username, 0, 1)) }}</span>
                         <span class="user-name-label">{{ $currentUser->username }}</span>
                     </a>
+                    <form class="nav-auth-form" method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <input type="hidden" name="redirect" value="login">
+                        <button class="relog-capsule-btn" type="submit" title="Relog / Ganti akun" aria-label="Relog atau ganti akun">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                        </button>
+                    </form>
+                    <form class="nav-auth-form" method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="logout-capsule-btn" type="submit" title="Logout dari {{ $currentUser->username }}" aria-label="Logout">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </form>
                 @else
                     <a class="login-capsule-link" href="{{ route('login') }}">
                         <i class="fa-regular fa-user"></i>
