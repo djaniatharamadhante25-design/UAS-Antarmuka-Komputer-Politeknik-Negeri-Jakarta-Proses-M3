@@ -125,11 +125,67 @@
           </div>
           <div class="detail-actions mt-4">
             @if (auth()->check())
-              <button class="btn btn-primary" type="button" onclick="document.getElementById('my-list-card').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-plus"></i> My List</button>
+              @if ($myList)
+                @php
+                    $myListSummary = App\Support\OtakuHelper::formatStatus($myList->status);
+                    if ((int) $myList->progress > 0) {
+                        $myListSummary .= ' · ' . ($type === 'manga' ? 'Ch ' : 'Ep ') . (int) $myList->progress;
+                    }
+                    if ($myList->score !== null) {
+                        $myListSummary .= ' · ★ ' . number_format((float) $myList->score, 1);
+                    }
+                    $isQuickBookmarked = in_array($myList->status, ['plan_to_watch', 'plan_to_read'], true)
+                        && (int) $myList->progress === 0
+                        && $myList->score === null;
+                @endphp
+                <button class="btn btn-mylist-saved" type="button" data-bs-toggle="modal" data-bs-target="#myListModal">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                  <span>{{ $myListSummary }}</span>
+                </button>
+                @if ($isQuickBookmarked)
+                  <form method="post" action="{{ route('media_list.delete') }}" class="d-inline m-0">
+                    @csrf
+                    <input type="hidden" name="redirect" value="detail">
+                    <input type="hidden" name="media_type" value="{{ $type }}">
+                    <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+                    <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+                    <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+                    <button class="btn btn-bookmark-saved" type="submit" title="Hapus dari Watchlist">
+                      <i class="fa-solid fa-bookmark"></i>
+                      <span>Bookmarked</span>
+                    </button>
+                  </form>
+                @else
+                  <button class="btn btn-bookmark-saved" type="button" data-bs-toggle="modal" data-bs-target="#myListModal" title="Edit status di My List">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span>In My List</span>
+                  </button>
+                @endif
+              @else
+                <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#myListModal">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Add to My List</span>
+                </button>
+                <form method="post" action="{{ route('media_list.save') }}" class="d-inline m-0">
+                  @csrf
+                  <input type="hidden" name="media_type" value="{{ $type }}">
+                  <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+                  <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+                  <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+                  <input type="hidden" name="title" value="{{ $title }}">
+                  <input type="hidden" name="image_url" value="{{ (string) $img }}">
+                  <input type="hidden" name="status" value="{{ $type === 'manga' ? 'plan_to_read' : 'plan_to_watch' }}">
+                  <input type="hidden" name="progress" value="0">
+                  <button class="btn btn-outline-light" type="submit" title="Simpan cepat ke Watchlist">
+                    <i class="fa-regular fa-bookmark"></i>
+                    <span>Bookmark</span>
+                  </button>
+                </form>
+              @endif
             @else
               <a class="btn btn-primary" href="{{ route('login') }}"><i class="fa-solid fa-right-to-bracket"></i> Login untuk My List</a>
+              <button class="btn btn-outline-light" type="button" data-bookmark data-id="{{ e((string) ($malId ?: $anilistId)) }}"><i class="fa-regular fa-bookmark"></i> <span>Bookmark</span></button>
             @endif
-            <button class="btn btn-outline-light" type="button" data-bookmark data-id="{{ e((string) ($malId ?: $anilistId)) }}"><i class="fa-regular fa-bookmark"></i> <span>Bookmark</span></button>
             @if (! empty($media['siteUrl']))
               <a class="btn btn-outline-light" href="{{ (string) $media['siteUrl'] }}" target="_blank" rel="noopener">AniList <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
             @endif
@@ -141,7 +197,7 @@
 
   <div class="container py-4">
     <div class="row g-4">
-      <div class="col-lg-8">
+      <div class="col-12 detail-full">
 
         <!-- 1. SYNOPSIS -->
         <section class="content-card mb-4" id="synopsis">
@@ -170,6 +226,10 @@
             <div><span>Studio / Publisher</span><strong>{{ $studios ? implode(', ', $studios) : 'N/A' }}</strong></div>
             <div><span>Source</span><strong>{{ $source }}</strong></div>
             <div><span>Origin</span><strong>{{ $origin }}</strong></div>
+            <div><span>MAL ID</span><strong>{{ $malId ? (string) $malId : 'N/A' }}</strong></div>
+            <div><span>AniList ID</span><strong>{{ $anilistId ? (string) $anilistId : 'N/A' }}</strong></div>
+            <div><span>Resolver</span><strong>{{ (string) ($media['_source'] ?? 'API') }}</strong></div>
+            <div><span>Data Site</span><strong>{{ ! empty($media['siteUrl']) ? 'AniList' : 'Jikan / MAL' }}</strong></div>
           </div>
         </section>
 
@@ -379,55 +439,86 @@
         </section>
 
       </div>
+    </div>
+  </div>
+</div>
 
-      <aside class="col-lg-4">
-        @if (auth()->check())
-          <div class="content-card sticky-lg-top" id="my-list-card" style="top:90px">
-            <div class="card-eyebrow">PERSONAL TRACKER</div>
-            <h3>My List</h3>
-            <p class="text-secondary small">Simpan status, skor pribadi, dan progress seperti tracker ala AniList.</p>
-            <form method="post" action="{{ route('media_list.save') }}">
-              @csrf
-              <input type="hidden" name="media_type" value="{{ $type }}">
-              <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
-              <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
-              <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
-              <input type="hidden" name="title" value="{{ $title }}">
-              <input type="hidden" name="image_url" value="{{ (string) $img }}">
-              <label class="form-label">Status</label>
-              <select name="status" class="form-select mb-3">
+@if (auth()->check())
+  <div class="modal fade" id="myListModal" tabindex="-1" aria-labelledby="myListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content app-modal">
+        <div class="modal-header">
+          <div class="tracker-modal-media">
+            <img src="{{ App\Support\OtakuHelper::imageUrl($img) }}" alt="{{ $title }}">
+            <div>
+              <div class="card-eyebrow mb-1">PERSONAL TRACKER</div>
+              <h5 class="modal-title mb-0" id="myListModalLabel">{{ $title }}</h5>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+
+        <form method="post" action="{{ route('media_list.save') }}">
+          @csrf
+          <input type="hidden" name="media_type" value="{{ $type }}">
+          <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+          <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+          <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+          <input type="hidden" name="title" value="{{ $title }}">
+          <input type="hidden" name="image_url" value="{{ (string) $img }}">
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label" for="myListStatusSelect">Status</label>
+              <select id="myListStatusSelect" name="status" class="form-select">
                 @foreach ($statuses as $itemStatus)
                   <option value="{{ $itemStatus }}" {{ $myListStatus === $itemStatus ? 'selected' : '' }}>{{ ucwords(str_replace('_', ' ', $itemStatus)) }}</option>
                 @endforeach
               </select>
-              <label class="form-label">My Score</label>
-              <input name="score" type="number" min="0" max="10" step=".1" class="form-control mb-3" value="{{ (string) ($myListArray['score'] ?? '') }}">
-              <label class="form-label">Progress</label>
-              <input name="progress" type="number" min="0" class="form-control mb-3" value="{{ (string) ($myListArray['progress'] ?? 0) }}">
-              <button class="btn btn-primary w-100"><i class="fa-solid fa-bookmark"></i> Simpan ke My List</button>
-            </form>
-          </div>
-        @else
-          <div class="content-card" id="my-list-card">
-            <div class="card-eyebrow">PERSONAL TRACKER</div>
-            <h3>My List</h3>
-            <p class="text-secondary">Login untuk menyimpan judul ini ke watchlist/reading list dan memberi score sendiri.</p>
-            <a class="btn btn-primary w-100" href="{{ route('login') }}">Login</a>
-          </div>
-        @endif
+            </div>
 
-        <div class="content-card mt-3">
-          <div class="card-eyebrow">SOURCE</div>
-          <h3>Data</h3>
-          <div class="source-list">
-            <div><span>MAL ID</span><strong>{{ $malId ? (string) $malId : 'N/A' }}</strong></div>
-            <div><span>AniList ID</span><strong>{{ $anilistId ? (string) $anilistId : 'N/A' }}</strong></div>
-            <div><span>Resolver</span><strong>{{ (string) ($media['_source'] ?? 'API') }}</strong></div>
-            <div><span>Site</span><strong>{{ ! empty($media['siteUrl']) ? 'AniList' : 'Jikan / MAL' }}</strong></div>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label" for="myListScoreInput">My Score (0 - 10)</label>
+                <input id="myListScoreInput" name="score" type="number" min="0" max="10" step=".1" class="form-control" placeholder="Contoh: 8.5" value="{{ (string) ($myListArray['score'] ?? '') }}">
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label" for="myListProgressInput">{{ $type === 'manga' ? 'Progress (Chapter)' : 'Progress (Episode)' }}</label>
+                <div class="input-group">
+                  <input id="myListProgressInput" name="progress" type="number" min="0" class="form-control" value="{{ (string) ($myListArray['progress'] ?? 0) }}">
+                  <button class="btn btn-outline-light px-3" type="button" onclick="const inp = document.getElementById('myListProgressInput'); inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + 1);" title="Tambah +1">+1</button>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </aside>
+
+          <div class="modal-footer justify-content-between">
+            <div>
+              @if ($myList)
+                <button type="submit" form="deleteMyListForm" class="btn btn-sm btn-outline-danger">
+                  <i class="fa-solid fa-trash-can me-1"></i> Hapus dari List
+                </button>
+              @endif
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-bookmark"></i> Simpan</button>
+            </div>
+          </div>
+        </form>
+
+        @if ($myList)
+          <form id="deleteMyListForm" method="post" action="{{ route('media_list.delete') }}" data-confirm="Hapus {{ $title }} dari My List?">
+            @csrf
+            <input type="hidden" name="redirect" value="detail">
+            <input type="hidden" name="media_type" value="{{ $type }}">
+            <input type="hidden" name="external_id" value="{{ (string) $linkId }}">
+            <input type="hidden" name="mal_id" value="{{ (string) $malId }}">
+            <input type="hidden" name="anilist_id" value="{{ (string) $anilistId }}">
+          </form>
+        @endif
+      </div>
     </div>
   </div>
-</div>
+@endif
 @endsection

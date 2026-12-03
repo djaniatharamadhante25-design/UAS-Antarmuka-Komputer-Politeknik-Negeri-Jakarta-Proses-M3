@@ -51,11 +51,20 @@ final class MediaListController extends Controller
 
     public function delete(Request $request): RedirectResponse
     {
+        $type = $request->input('media_type') === 'manga' ? 'manga' : 'anime';
+        $malId = (int) $request->input('mal_id');
+        $aniId = (int) $request->input('anilist_id');
+
         MediaList::query()
             ->where('user_id', $request->user()->id)
-            ->where('media_type', $request->input('media_type'))
+            ->where('media_type', $type)
             ->where('external_id', (int) $request->input('external_id'))
             ->delete();
+
+        if ($request->input('redirect') === 'detail' && ($malId > 0 || $aniId > 0)) {
+            return redirect()->to(OtakuHelper::mediaDetailUrl($type, $malId, $aniId))
+                ->with('success', 'Item dihapus dari My List.');
+        }
 
         return redirect()->route('profile')->with('success', 'Item dihapus dari list.');
     }

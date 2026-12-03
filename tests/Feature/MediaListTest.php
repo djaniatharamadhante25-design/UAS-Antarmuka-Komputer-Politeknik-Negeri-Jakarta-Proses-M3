@@ -71,4 +71,29 @@ class MediaListTest extends TestCase
             'status' => 'watching',
         ])->assertRedirect(route('login'));
     }
+
+    public function test_hapus_dari_halaman_detail_mengembalikan_ke_halaman_detail(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/media-list/save', [
+            'media_type' => 'anime',
+            'mal_id' => 25781,
+            'title' => 'Attack on Titan: No Regrets',
+            'status' => 'plan_to_watch',
+            'progress' => '0',
+        ])->assertRedirect(route('detail', ['type' => 'anime', 'mal_id' => 25781]));
+
+        $this->actingAs($user)->post('/media-list/delete', [
+            'redirect' => 'detail',
+            'media_type' => 'anime',
+            'external_id' => 25781,
+            'mal_id' => 25781,
+        ])->assertRedirect(route('detail', ['type' => 'anime', 'mal_id' => 25781]));
+
+        $this->assertDatabaseMissing('media_lists', [
+            'user_id' => $user->id,
+            'external_id' => 25781,
+        ]);
+    }
 }
