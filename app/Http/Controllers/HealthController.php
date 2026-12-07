@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Services\AniListService;
 use App\Services\JikanService;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 /**
@@ -22,6 +24,9 @@ final class HealthController extends Controller
         $dbError = '';
         try {
             DB::select('SELECT 1');
+            if (! Schema::hasTable('users')) {
+                Artisan::call('migrate', ['--force' => true, '--seed' => true]);
+            }
             $dbOk = true;
         } catch (\Throwable $e) {
             $dbError = $e->getMessage();

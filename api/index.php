@@ -62,9 +62,23 @@ if (empty($_ENV['LOG_CHANNEL']) && ! getenv('LOG_CHANNEL')) {
     $_ENV['LOG_CHANNEL'] = 'stderr';
 }
 
-// 3. Database fallback in /tmp using pre-migrated SQLite seed when no cloud DB is configured
+// 3. Database configuration: support external Cloud DB (MySQL/Postgres) or /tmp SQLite fallback
+if (empty($_ENV['DB_URL']) && ! getenv('DB_URL') && (! empty($_ENV['DATABASE_URL']) || getenv('DATABASE_URL'))) {
+    $dbUrl = $_ENV['DATABASE_URL'] ?? getenv('DATABASE_URL');
+    putenv("DB_URL={$dbUrl}");
+    $_ENV['DB_URL'] = $dbUrl;
+}
+
 $hasExternalDb = ! empty($_ENV['DB_HOST']) || getenv('DB_HOST') || ! empty($_ENV['DB_URL']) || getenv('DB_URL');
-if (! $hasExternalDb) {
+if ($hasExternalDb) {
+    if (empty($_ENV['DB_CONNECTION']) && ! getenv('DB_CONNECTION')) {
+        $dbUrl = (string) ($_ENV['DB_URL'] ?? getenv('DB_URL') ?? '');
+        $dbPort = (string) ($_ENV['DB_PORT'] ?? getenv('DB_PORT') ?? '');
+        $driver = (str_starts_with($dbUrl, 'postgres') || $dbPort === '5432') ? 'pgsql' : 'mysql';
+        putenv("DB_CONNECTION={$driver}");
+        $_ENV['DB_CONNECTION'] = $driver;
+    }
+} else {
     $sqlitePath = '/tmp/database.sqlite';
     $seedPath = __DIR__ . '/../database/vercel_seed.sqlite';
 
