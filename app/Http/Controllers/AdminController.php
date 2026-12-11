@@ -235,7 +235,7 @@ final class AdminController extends Controller
         $q = trim((string) $request->query('q', ''));
         $type = (string) $request->query('type', '');
 
-        $hasTitleCol = \Illuminate\Support\Facades\Schema::hasColumn('watch_links', 'title');
+        $hasTitleCol = $this->hasWatchLinkMetaColumns();
         $selectCols = 'w.id, w.external_id, w.media_type, w.provider, w.url, w.created_at, u.username';
         if ($hasTitleCol) {
             $selectCols .= ', w.title, w.image_url';
@@ -503,7 +503,7 @@ final class AdminController extends Controller
             'provider' => $provider,
         ];
         $values = ['url' => $link];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('watch_links', 'title')) {
+        if ($this->hasWatchLinkMetaColumns()) {
             $values['title'] = $title ?: null;
             $values['image_url'] = $imageUrl ?: null;
         }
@@ -565,6 +565,17 @@ final class AdminController extends Controller
         DB::table('forum_categories')->where('id', $id)->delete();
 
         return redirect()->to($back)->with('success', 'Kategori dihapus.');
+    }
+
+    private function hasWatchLinkMetaColumns(): bool
+    {
+        try {
+            DB::select('SELECT title, image_url FROM watch_links LIMIT 0');
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function isHttpUrl(string $url): bool
