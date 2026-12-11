@@ -42,4 +42,13 @@ class PageTest extends TestCase
             ->assertNotFound()
             ->assertSee('404');
     }
+
+    public function test_halaman_health_menampilkan_driver_database_asli(): void
+    {
+        $this->get('/health')
+            ->assertOk()
+            ->assertSee('Database (SQLITE):')
+            ->assertSee(':memory:')
+            ->assertSee('Sementara (Reset saat sleep)');
+    }
 }

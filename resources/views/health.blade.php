@@ -7,11 +7,21 @@
 <body class="bg-dark text-light">
 <main class="container py-5">
     <h1>Otaku Track — Health Check</h1>
-    <p class="text-secondary">Halaman ini dipakai untuk memastikan PHP, MySQL, cURL, dan Jikan benar-benar tersambung.</p>
+    <p class="text-secondary">Halaman ini dipakai untuk memastikan PHP, database, cURL, dan API eksternal benar-benar tersambung.</p>
     <div class="card bg-black border-secondary"><div class="card-body">
         <p>PHP: <b class="text-success">OK</b> {{ $phpOk }}</p>
         <p>cURL: <b class="{{ $curlOk ? 'text-success' : 'text-danger' }}">{{ $curlOk ? 'OK' : 'FAIL' }}</b></p>
-        <p>MySQL: <b class="{{ $dbOk ? 'text-success' : 'text-danger' }}">{{ $dbOk ? 'OK' : 'FAIL' }}</b> {{ $dbError }}</p>
+        <p class="mb-1">
+            Database ({{ strtoupper($dbDriver) }}):
+            <b class="{{ $dbOk ? 'text-success' : 'text-danger' }}">{{ $dbOk ? 'OK' : 'FAIL' }}</b>
+            @if ($dbOk)
+                <span class="badge {{ $dbPersistent ? 'bg-success' : 'bg-warning text-dark' }} ms-1">
+                    {{ $dbPersistent ? 'Permanen' : 'Sementara (Reset saat sleep)' }}
+                </span>
+            @endif
+            {{ $dbError }}
+        </p>
+        <p class="text-secondary small mb-3">Target: <code>{{ $dbTarget }}</code></p>
         <p>Jikan API: <b class="{{ $apiOk ? 'text-success' : 'text-danger' }}">{{ $apiOk ? 'OK' : 'FAIL' }}</b></p>
         @if ($apiError)
             <pre class="text-warning mb-0">{{ $apiError }}</pre>
